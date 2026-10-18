@@ -14,6 +14,7 @@ import {
 export const mandateStatus = pgEnum("mandate_status", ["draft", "active", "revoked", "expired"]);
 export const verdict = pgEnum("verdict", ["ALLOW", "ESCALATE", "BLOCK"]);
 export const approvalStatus = pgEnum("approval_status", ["pending", "approved", "rejected", "expired", "used"]);
+export const budgetReservationStatus = pgEnum("budget_reservation_status", ["pending", "reserved", "rejected", "released", "committed"]);
 
 export const users = pgTable("users", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -34,6 +35,13 @@ export const mandates = pgTable("mandates", {
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 }, (table) => [uniqueIndex("mandates_user_version_unique").on(table.userId, table.version)]);
+
+export const mandateBudgetLedger = pgTable("mandate_budget_ledger", {
+  mandateId: uuid("mandate_id").primaryKey().references(() => mandates.id),
+  spentTotalMinor: integer("spent_total_minor").default(0).notNull(),
+  reservedTotalMinor: integer("reserved_total_minor").default(0).notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+});
 
 export const agentRuns = pgTable("agent_runs", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -58,6 +66,16 @@ export const proposals = pgTable("proposals", {
   sellerRating: integer("seller_rating"),
   deliveryDays: integer("delivery_days"),
   proposalHash: varchar("proposal_hash", { length: 64 }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const budgetReservations = pgTable("budget_reservations", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  proposalId: uuid("proposal_id").notNull().unique().references(() => proposals.id),
+  mandateId: uuid("mandate_id").notNull().references(() => mandates.id),
+  amountMinor: integer("amount_minor").notNull(),
+  currency: varchar("currency", { length: 3 }).notNull(),
+  status: budgetReservationStatus("status").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });
 

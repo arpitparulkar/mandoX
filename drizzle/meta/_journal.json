@@ -8,6 +8,20 @@
       "when": 1792310312347,
       "tag": "0000_chunky_captain_flint",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1792312597892,
+      "tag": "0001_rare_stingray",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1792313157411,
+      "tag": "0002_harsh_revanche",
+      "breakpoints": true
     }
   ]
 }

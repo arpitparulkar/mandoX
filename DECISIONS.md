@@ -10,3 +10,11 @@
 ## 2026-10-18: Database driver
 
 - Neon serverless PostgreSQL is the initial driver choice for serverless-compatible deployment. Database calls and runtime connectivity will be exercised before persistence features are built.
+
+## 2026-10-18: Phase 2 budget reservation
+
+- Budget reservation uses a parameterized Neon HTTP batch transaction. The first upsert locks the mandate budget ledger row; a conditional update checks spent plus reserved plus proposal minor units against the mandate cap. The amount and currency come from the stored proposal, and a unique proposal ID makes retries idempotent. Live concurrent requests still need verification against a configured PostgreSQL instance.
+
+## 2026-10-18: Phase 2 audit append
+
+- Audit hashes cover canonical JSON payload, previous hash, sequence and ISO timestamp. Concurrent appends rely on the existing unique sequence constraint and retry on PostgreSQL unique-violation errors. Database grants denying update/delete remain a deployment task.

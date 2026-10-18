@@ -1,9 +1,18 @@
-export default function Home() {
+import { DemoLogin } from "@/app/demo-login";
+import { getSessionUserId } from "@/lib/session";
+
+export default async function Home() {
+  const userId = await getSessionUserId();
   return (
-    <main>
-      <h1>Mandate</h1>
-      <p>A spending policy layer for AI shopping agents.</p>
-      <p>Foundations are being prepared. Agent runs are disabled until configured.</p>
+    <main className="page-shell">
+      <header className="topbar"><span className="wordmark">Mandate</span><span className="environment">Sandbox demo</span></header>
+      <section className="content">
+        <p className="eyebrow">Spending policy for AI shopping agents</p>
+        <h1>{userId ? "Demo session ready" : "Set the rules before an agent can spend."}</h1>
+        <p className="intro">Mandate checks each purchase proposal against a policy using deterministic rules. Payment integrations are not enabled yet.</p>
+        {userId ? <p className="status">Signed in with the isolated judge demo account.</p> : <DemoLogin />}
+      </section>
+      <footer>Demo mode · No real payments or personal data</footer>
     </main>
   );
 }

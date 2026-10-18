@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { randomBytes } from "node:crypto";
 import { enforceSameOrigin } from "@/lib/request-security";
+import { isPublicPath } from "@/lib/route-access";
 import { verifySessionToken } from "@/lib/session";
 
 export function proxy(request: NextRequest) {
   const originResponse = enforceSameOrigin(request);
   if (originResponse) return originResponse;
-  if (request.nextUrl.pathname !== "/api/demo-login" && request.nextUrl.pathname !== "/api/health") {
+  if (!isPublicPath(request.nextUrl.pathname)) {
     const token = request.cookies.get("mandate_session")?.value;
     if (!token || !verifySessionToken(token)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }

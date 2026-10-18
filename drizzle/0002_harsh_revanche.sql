@@ -1,0 +1,1 @@
+ALTER TYPE "public"."budget_reservation_status" ADD VALUE 'pending' BEFORE 'reserved';
