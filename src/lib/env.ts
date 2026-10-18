@@ -8,6 +8,8 @@ const envSchema = z.object({
   PAYPAL_CLIENT_ID: z.string().min(1),
   PAYPAL_CLIENT_SECRET: z.string().min(1),
   PAYPAL_WEBHOOK_ID: z.string().min(1),
+  ANTHROPIC_API_KEY: z.preprocess((value) => value === "" ? undefined : value, z.string().min(1).optional()),
+  ANTHROPIC_MODEL: z.preprocess((value) => value === "" ? undefined : value, z.string().min(1).optional()),
   AGENT_RUNS_DISABLED: z.enum(["true", "false"]).default("true"),
 });
 

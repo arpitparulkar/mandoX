@@ -25,3 +25,10 @@
 - Order contents come from a validated proposal object. The future browser-facing payment flow must load that object from the database and rerun policy before calling the service; no such route is enabled yet.
 - Webhooks are signature-verified using PayPal's verification API before the database event claim. The original webhook JSON bytes are preserved in the verification postback, and event IDs are deduplicated in `webhook_events`.
 - PayPal interactions have recorded-mock tests. Live sandbox behavior and database-backed webhook/reservation transitions remain unverified until credentials and a disposable PostgreSQL service are configured.
+
+## 2026-10-18: Phase 4 mandate parsing
+
+- Use a swappable `MandateRulesGenerator` with an Anthropic Messages adapter as the first provider. Provider credentials and model are optional environment settings so local builds and the app can boot without a provider account.
+- Ask for explicit budget and currency before any model request. Extract the explicitly stated amount into integer minor units and reject/retry any model result that changes the stated currency or budget.
+- Model output remains a draft until strict local Zod validation and a separate explicit confirmation request. Confirmation creates the next immutable active version, revokes the prior active version, initializes its budget ledger in one SQL statement, and appends an audit event.
+- Mandate text is sent to Anthropic only when the adapter is configured; it is included as untrusted user-message data, never inserted into system instructions. No provider credentials or live requests were used in this phase.
