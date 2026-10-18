@@ -18,3 +18,10 @@
 ## 2026-10-18: Phase 2 audit append
 
 - Audit hashes cover canonical JSON payload, previous hash, sequence and ISO timestamp. Concurrent appends rely on the existing unique sequence constraint and retry on PostgreSQL unique-violation errors. Database grants denying update/delete remain a deployment task.
+
+## 2026-10-18: Phase 3 PayPal service boundaries
+
+- PayPal REST traffic is pinned to sandbox API hosts; the environment schema accepts only `PAYPAL_ENV=sandbox`. Orders use `AUTHORIZE`, and authorization requires a server-side order lookup with status `APPROVED`.
+- Order contents come from a validated proposal object. The future browser-facing payment flow must load that object from the database and rerun policy before calling the service; no such route is enabled yet.
+- Webhooks are signature-verified using PayPal's verification API before the database event claim. The original webhook JSON bytes are preserved in the verification postback, and event IDs are deduplicated in `webhook_events`.
+- PayPal interactions have recorded-mock tests. Live sandbox behavior and database-backed webhook/reservation transitions remain unverified until credentials and a disposable PostgreSQL service are configured.

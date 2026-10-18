@@ -12,14 +12,16 @@ Mandate is an early sandbox prototype for a spending-policy layer around AI shop
 | CSRF | Mutating API requests require a same-origin `Origin` header; session cookie is HttpOnly and SameSite=Lax. |
 | Secret leakage | `.env*` ignored except `.env.example`; CI runs Gitleaks; configuration errors report variable names only. |
 | Insecure transport/configuration | PayPal environment is a Zod literal `sandbox`; the proxy sets a per-request nonce CSP, and common security headers are configured centrally. |
-| Price/amount tampering | No payment routes exist yet. Future payment code must load stored proposals and construct orders server-side. |
+| Price/amount tampering | No browser-facing payment routes exist yet. The sandbox service builds orders only from a validated proposal; a future payment route must load the stored proposal and rerun policy server-side. |
 | Policy bypass and overspend | Pure deterministic `evaluatePolicy()` fails closed on invalid inputs and checks mandate, currency, per-purchase limit, budget, category, merchant, rating, delivery and velocity. Budget reservation is a transactional SQL batch with a row lock and unique proposal key; amount and currency are read from the stored proposal. |
 | Audit log tampering | Audit entries use canonical JSON and a SHA-256 chain; `verifyChain()` checks sequence, links and entry hashes. Database append-only role grants are still pending. |
-| Prompt injection, approval replay, forged webhooks | Not implemented yet; required before agent/payment flows are enabled. Product instruction text currently causes escalation as a defense-in-depth policy check. |
+| Forged/replayed PayPal webhooks | The public webhook route verifies the original request body with PayPal before recording an event; a unique event ID and claim state prevent duplicate processing. DB-backed transition behavior still needs integration verification. |
+| Prompt injection and approval replay | Not implemented yet; required before agent/payment flows are enabled. Product instruction text currently causes escalation as a defense-in-depth policy check. |
 
 ## Known limitations
 - Demo authentication is shared and is not a production identity system.
-- No PayPal client, agent, approval flow, or product-search flow is enabled yet.
+- The sandbox PayPal client and webhook receiver are implemented, but there are no browser-facing checkout/payment routes, agent, approval flow, or product-search flow yet.
+- PayPal client behavior is verified with recorded mocks only; no sandbox credentials or webhook registration were supplied, and no PayPal API call was made.
 - Database runtime connectivity and migration execution require PostgreSQL and are not exercised here.
 - Budget reservation SQL and the audit database writer are implemented, but live concurrency/database verification is pending because no PostgreSQL service is configured. Reservation release/commit transitions must be wired into the payment phase.
 - Audit table restrictions, rate limiting, webhook verification, and per-record authorization checks are pending their feature phases.
