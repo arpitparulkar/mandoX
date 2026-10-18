@@ -23,6 +23,7 @@ const RunRequestSchema = z.object({ task: z.string().trim().min(5).max(2_000) })
 
 export async function POST(request: Request) {
   let runId: string | null = null;
+  let failureStage: "request" | "database" | "model" = "request";
   let userId: string;
   try {
     userId = await requireSessionUser();
@@ -36,6 +37,7 @@ export async function POST(request: Request) {
 
   try {
     const input = RunRequestSchema.parse(await readJson(request, 3_000));
+    failureStage = "database";
     const [mandateRow] = await db.select().from(mandates)
       .where(and(eq(mandates.userId, userId), eq(mandates.status, "active"), gt(mandates.expiresAt, new Date())))
       .limit(1);
@@ -82,6 +84,8 @@ export async function POST(request: Request) {
       mandate: mandateResult.data,
       spend,
       async onProposal(value) {
+        failureStage = "database";
+        try {
         const proposalHash = createHash("sha256").update(canonicalJson(value.proposal)).digest("hex");
         const safeRating = value.proposal.sellerRating !== null && Number.isInteger(value.proposal.sellerRating) ? value.proposal.sellerRating : null;
         const rows = await db.execute(sql`
@@ -103,9 +107,14 @@ export async function POST(request: Request) {
         proposalState.value = { ...value, proposalId };
         await writeAuditEvent({ userId, eventType: "PROPOSAL_CREATED", payload: { runId: activeRunId, proposalId, verdict: value.verdict, totalMinor: value.proposal.totalMinor, currency: value.proposal.currency, reasons: value.reasons } });
         return { proposalId };
+        } finally {
+          failureStage = "model";
+        }
       },
     });
+    failureStage = "model";
     const result = await runAgentToolLoop({ task: input.task, model, tools: toolState.tools, maxToolCalls: 8, maxTokens: 6_000 });
+    failureStage = "database";
     await db.update(agentRuns).set({ status: "COMPLETED", llmTokensUsed: Math.min(result.tokensUsed, 2_147_483_647) }).where(eq(agentRuns.id, run.id));
     await writeAuditEvent({ userId, eventType: "AGENT_RUN_COMPLETED", payload: { runId, toolSteps: result.steps.length, proposalId: proposalState.value?.proposalId ?? null } });
     return NextResponse.json({
@@ -120,9 +129,11 @@ export async function POST(request: Request) {
     if (runId) {
       await db.update(agentRuns).set({ status: "FAILED" }).where(eq(agentRuns.id, runId)).catch(() => undefined);
     }
-    if (error instanceof z.ZodError || error instanceof TypeError) return NextResponse.json({ error: "Agent task is invalid." }, { status: 400 });
+    if (failureStage === "request" && (error instanceof z.ZodError || error instanceof TypeError)) return NextResponse.json({ error: "Agent task is invalid." }, { status: 400 });
     if (error instanceof RangeError) return NextResponse.json({ error: "Request body is too large." }, { status: 413 });
-    return NextResponse.json({ error: "The shopping agent could not complete this run." }, { status: 502 });
+    if (failureStage === "database") return NextResponse.json({ error: "The database operation failed. Check that PostgreSQL is running, DATABASE_URL is correct, and npm run db:migrate has completed." }, { status: 503 });
+    const provider = env.AGENT_MODEL_PROVIDER === "groq" ? "Groq" : "Anthropic";
+    return NextResponse.json({ error: `${provider} could not complete the request. Check the selected model, API key, network connection, and provider usage limits.` }, { status: 502 });
   }
 }
 

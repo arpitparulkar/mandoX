@@ -39,7 +39,7 @@ export async function parseMandateText(textInput: unknown, generator: MandateRul
       return { status: "ready_for_confirmation", rawText, rules };
     } catch (error) {
       if (!(error instanceof z.ZodError) && !(error instanceof MandateRulesValidationError)) throw error;
-      if (attempt === 1) throw new Error("The mandate could not be converted into valid rules. Please clarify it and try again.");
+      if (attempt === 1) throw new Error(`The mandate could not be converted into valid rules. Check the budget, currency, and rule details, then try again. Validation issue: ${describeValidationFailure(error)}`);
       correction = describeValidationFailure(error);
     }
   }

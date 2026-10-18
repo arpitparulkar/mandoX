@@ -32,7 +32,7 @@ describe("mandate parser", () => {
     expect(await parseMandateText("Shopping budget $60.00 please.", generator)).toMatchObject({ status: "needs_input", questions: [expect.stringContaining("currency")] });
     let calls = 0;
     const mismatching: MandateRulesGenerator = { async generate() { calls += 1; return { ...rules, budget_total_minor: 5_000 }; } };
-    await expect(parseMandateText(text, mismatching)).rejects.toThrow("could not be converted");
+    await expect(parseMandateText(text, mismatching)).rejects.toThrow(/could not be converted.*budget_total_minor/);
     expect(calls).toBe(2);
   });
 

@@ -44,7 +44,7 @@ export function AgentConsole() {
       <label className="field-label" htmlFor="agent-task">What should the agent look for?</label>
       <textarea id="agent-task" rows={3} maxLength={2000} value={task} onChange={(event) => setTask(event.target.value)} />
       <div className="actions"><button type="button" disabled={busy || task.trim().length < 5} onClick={run}>{busy ? "Running…" : "Run shopping agent"}</button></div>
-      {error && <div className="notice error-box" role="alert"><strong>Run could not complete.</strong><p>{error}</p><p>Check that you have an active mandate and the agent is configured, then try again.</p></div>}
+      {error && <div className="notice error-box" role="alert"><strong>Run could not complete.</strong><p>{error}</p></div>}
       {result && <div className="agent-results" aria-live="polite">
         <section className="review-panel" aria-labelledby="agent-summary-title">
           <h2 id="agent-summary-title">Run summary</h2>

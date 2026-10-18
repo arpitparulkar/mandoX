@@ -22,6 +22,7 @@ Phase 5: Product search and shopping agent. Status: implementation done; runtime
 - Phase 5 tests cover fixture and Channel3 mapping/fallback behavior, unsafe URL rejection, tool-loop allowlisting/schema validation/limits/token accounting, and server-derived proposal pricing.
 - Groq can be selected for both mandate parsing and agent runs via `AGENT_MODEL_PROVIDER=groq`, `GROQ_API_KEY`, and `GROQ_MODEL`. The adapter uses Chat Completions local function calling and JSON object mode; mandate output still passes the existing strict parser validation/repair flow.
 - Groq adapter tests cover tool call/message-history translation and mandate JSON mode. No live Groq request was made.
+- Troubleshooting check: local `.env` has Groq selected, a configured key (value not displayed), a model, and the kill switch disabled. No PostgreSQL listener is reachable at `127.0.0.1:5432`; the agent endpoint cannot run its database queries until PostgreSQL is started and migrations are applied.
 - `npm audit --omit=dev` reports 0 vulnerabilities; full `npm audit` reports development-tool advisories.
 
 ## Next 3 actions (in order)
@@ -31,11 +32,11 @@ Phase 5: Product search and shopping agent. Status: implementation done; runtime
 
 ## Known issues / UNVERIFIED items
 - Full `npm audit` reports 9 development-tool findings (4 moderate, 5 high), including the current `braces@3.0.3` advisory with no patched release listed. Production-only audit is clean; CI logs the full development audit without blocking.
-- No DB service is configured; migration generation works, but applying migrations requires PostgreSQL.
+- No DB service is configured; migration generation works, but applying migrations requires PostgreSQL. The configured local port `127.0.0.1:5432` did not accept a connection during troubleshooting.
 - The budget reservation batch relies on PostgreSQL row locking and uniqueness; no live DB concurrency test has run yet.
 - No PayPal sandbox credentials or registered webhook were supplied; only recorded-mock service tests have run, and no external PayPal request was made. The webhook database transitions have not run against PostgreSQL.
-- No Anthropic or Groq API key/model was configured; mandate parsing and agent runs return a clear configuration response until the selected provider is configured. Both provider adapters are mock-tested only.
-- No Anthropic or Channel3 credentials were configured, so live agent model/search requests were not made. Channel3 docs were reviewed; live response compatibility and offer host behavior remain unverified at runtime.
+- Groq is configured locally, but no live Groq request was made. The mandate parser now reports the failed rule field after its retry; Groq provider errors remain mock-tested only.
+- No Channel3 credentials were configured, so live product-search requests were not made. Channel3 docs were reviewed; live response compatibility and offer host behavior remain unverified at runtime.
 - The Phase 5 `/agent` and API require an active database-backed mandate and configured selected model provider. Agent runs remain disabled by the default kill switch (`AGENT_RUNS_DISABLED=true`).
 - The per-hour agent run cap is a demo guard, not a distributed rate limiter; production deployment needs a concurrency-safe rate-limit service.
 - The PayPal client and webhook receiver are service groundwork only. There is no checkout/order creation endpoint exposed to the browser; payment routes remain disabled until stored-proposal loading and policy re-evaluation are implemented.
