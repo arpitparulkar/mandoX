@@ -3,7 +3,7 @@
 Last updated: 2026-10-18 | Updated by: Codex
 
 ## Current phase
-Phase 4: Mandate parser and confirmation. Status: implementation done; live model and database checks pending.
+Phase 5: Product search and shopping agent. Status: implementation done; runtime provider/database/model checks pending.
 
 ## Done (verified)
 - Workspace inspected; it was empty apart from `outputs/` and `work/`.
@@ -15,12 +15,17 @@ Phase 4: Mandate parser and confirmation. Status: implementation done; live mode
 - Phase 4 adds a swappable mandate-rules generator with an Anthropic Messages adapter using structured JSON output, a strict local Zod validation and one schema-repair retry. The parser asks for explicit budget and currency before calling the model and rejects model output that changes either amount.
 - Phase 4 adds a protected mandate studio with a diff-style review/edit step, explicit confirm action, immutable active versions, prior-version revocation, atomic version/ledger activation SQL, and audit entry.
 - Phase 4 parser tests cover missing/ambiguous inputs, amount matching, schema retry, and structured provider request shape. No Anthropic credentials were configured or used.
+- Phase 5 adds a Channel3 product search adapter with strict normalization and a 25-item local USD fixture catalog. Failed/unconfigured Channel3 requests fall back to fixtures; outbound offer URLs must be HTTPS and match the documented merchant host.
+- Phase 5 adds a bounded Anthropic tool-use loop with a strict allowlist (`search_products`, `get_product_details`, `propose_purchase`, `get_budget_status`), strict Zod input checks, an eight-tool-call ceiling, a 6,000-token cumulative ceiling, per-call timeouts, and a five-runs-per-hour demo cap.
+- Phase 5 proposal data is assembled from server-side product/offer fields and evaluated by the deterministic policy engine. Agent justification is display-only. No checkout, order, authorization, capture, or payment tool is exposed.
+- Phase 5 adds `/agent` with a run summary, tool trace, source label, product list, and text verdict. It explicitly tells the user that a proposal is not a purchase.
+- Phase 5 tests cover fixture and Channel3 mapping/fallback behavior, unsafe URL rejection, tool-loop allowlisting/schema validation/limits/token accounting, and server-derived proposal pricing.
 - `npm audit --omit=dev` reports 0 vulnerabilities; full `npm audit` reports development-tool advisories.
 
 ## Next 3 actions (in order)
-1. Configure `ANTHROPIC_API_KEY` and `ANTHROPIC_MODEL`, then exercise the parse/review/confirm flow with a test mandate.
-2. Configure a disposable PostgreSQL database and verify migrations, mandate version activation, concurrent budget reservation (including duplicate proposal retry), and webhook transitions.
-3. Configure PayPal sandbox credentials/webhook ID for a sandbox smoke test, then proceed to Phase 5 (agent and product search). Keep user-facing checkout disabled until stored proposal loading and payment-time policy re-evaluation are implemented.
+1. Configure `ANTHROPIC_API_KEY` and `ANTHROPIC_MODEL`, `CHANNEL3_API_KEY`, and a disposable PostgreSQL database; exercise mandate setup, agent search, proposal persistence, and policy outcomes. Without Channel3 credentials the fixture catalog is used.
+2. Configure PayPal sandbox credentials/webhook ID for a sandbox smoke test and finish pending PostgreSQL checks for migrations, mandate activation, budget reservation concurrency, and webhook transitions.
+3. Proceed to Phase 6 (explicit proposal approval and payment-time policy re-evaluation). Keep checkout disabled until the approval and stored-proposal controls are implemented and verified.
 
 ## Known issues / UNVERIFIED items
 - Full `npm audit` reports 9 development-tool findings (4 moderate, 5 high), including the current `braces@3.0.3` advisory with no patched release listed. Production-only audit is clean; CI logs the full development audit without blocking.
@@ -28,6 +33,9 @@ Phase 4: Mandate parser and confirmation. Status: implementation done; live mode
 - The budget reservation batch relies on PostgreSQL row locking and uniqueness; no live DB concurrency test has run yet.
 - No PayPal sandbox credentials or registered webhook were supplied; only recorded-mock service tests have run, and no external PayPal request was made. The webhook database transitions have not run against PostgreSQL.
 - No Anthropic API key or model was configured; the mandate parser endpoint returns a clear configuration response until both environment variables are set. The Anthropic API call is mock-tested only.
+- No Anthropic or Channel3 credentials were configured, so live agent model/search requests were not made. Channel3 docs were reviewed; live response compatibility and offer host behavior remain unverified at runtime.
+- The Phase 5 `/agent` and API require an active database-backed mandate and configured Anthropic model. Agent runs remain disabled by the default kill switch (`AGENT_RUNS_DISABLED=true`).
+- The per-hour agent run cap is a demo guard, not a distributed rate limiter; production deployment needs a concurrency-safe rate-limit service.
 - The PayPal client and webhook receiver are service groundwork only. There is no checkout/order creation endpoint exposed to the browser; payment routes remain disabled until stored-proposal loading and policy re-evaluation are implemented.
 - Auth flow is demo-only and must not be represented as production-ready.
 - A live HTTP smoke check could not connect to the local `next start` listener from this execution sandbox; the production build and session-token unit tests passed.
@@ -37,15 +45,17 @@ Phase 4: Mandate parser and confirmation. Status: implementation done; live mode
 - Use Next.js App Router, strict TypeScript, Drizzle, PostgreSQL-compatible schema, and a fixed demo identity with signed short-lived cookies.
 - Keep PayPal REST calls fixed to sandbox hosts, build orders from validated proposal data, gate authorization on a server-side APPROVED order status, and verify the original raw webhook body before idempotent event processing.
 - Use a swappable `MandateRulesGenerator` interface with Anthropic Messages as the initial adapter. Keep raw mandate text in a user message as delimited data, never interpolate it into system instructions, validate model output locally, and activate rules only on an explicit confirm request.
+- Use Channel3's documented product search API through a `ProductSearchProvider`; retain fixtures as the no-key and failure fallback. Treat product text as untrusted, validate and constrain offer URLs, and let server-loaded price/merchant data feed the deterministic policy engine. Anthropic tool calls are limited to read/search and single-proposal tools; no checkout capability is available.
 
 ## How to run / verify right now
 - `npm run dev` (copy `.env.example` to `.env`; dummy placeholders only enable the local shell, not PayPal calls).
-- `npm run typecheck`, `npm run lint`, `npm test` (25 tests), `npm run db:generate`, and `npm run build` pass for the current Phase 4 working tree.
+- `npm run typecheck`, `npm run lint`, `npm test` (34 tests), `npm run db:generate`, and `npm run build` pass for the current Phase 5 working tree.
 - `npm run db:migrate` requires a reachable PostgreSQL database.
 
 ## Env/setup notes
 - `.env.example` lists names and placeholders only. PayPal is locked to sandbox. No secrets were supplied or used.
 - Mandate parsing needs `ANTHROPIC_API_KEY` and `ANTHROPIC_MODEL`; both are optional at boot and intentionally blank in `.env.example`.
+- Agent execution also needs `AGENT_RUNS_DISABLED=false`; optional `CHANNEL3_API_KEY` selects live Channel3 search, otherwise local fixtures are used.
 
 ## Context the next model should not re-derive
 - The workspace began empty. User approved following `mandate-build-prompt.md` and starting Phase 1.

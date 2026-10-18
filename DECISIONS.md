@@ -32,3 +32,10 @@
 - Ask for explicit budget and currency before any model request. Extract the explicitly stated amount into integer minor units and reject/retry any model result that changes the stated currency or budget.
 - Model output remains a draft until strict local Zod validation and a separate explicit confirmation request. Confirmation creates the next immutable active version, revokes the prior active version, initializes its budget ledger in one SQL statement, and appends an audit event.
 - Mandate text is sent to Anthropic only when the adapter is configured; it is included as untrusted user-message data, never inserted into system instructions. No provider credentials or live requests were used in this phase.
+
+## 2026-10-18: Phase 5 product search and agent
+
+- Use Channel3's documented `/v1/search` REST API through a `ProductSearchProvider`; use a local 25-item fixture provider if no key is configured or the external provider fails. External products are normalized and validated at the boundary; only HTTPS offer URLs matching the merchant domain or Channel3's documented product host are exposed.
+- Keep the shopping agent's tool set fixed and narrow: search products, get details for products returned during the run, create one proposal from server-held product data, and read budget status. No order or payment tool is present.
+- Run the proposal through the existing deterministic policy engine. The model's justification is display-only and product text is untrusted. Add eight tool calls and 6,000 cumulative model tokens as per-run bounds, a 15-second model request timeout, and a five-runs-per-hour demo guard.
+- No live Channel3 or Anthropic credentials are available, so live provider compatibility remains UNVERIFIED. Agent runs also remain behind the default-off kill switch and active mandate requirement.

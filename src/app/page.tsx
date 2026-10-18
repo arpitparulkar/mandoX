@@ -11,7 +11,7 @@ export default async function Home() {
         <p className="eyebrow">Spending policy for AI shopping agents</p>
         <h1>{userId ? "Demo session ready" : "Set the rules before an agent can spend."}</h1>
         <p className="intro">Mandate checks each purchase proposal against a policy using deterministic rules. Payment integrations are not enabled yet.</p>
-        {userId ? <><p className="status">Signed in with the isolated judge demo account.</p><Link className="studio-link" href="/mandate">Open mandate studio</Link></> : <DemoLogin />}
+        {userId ? <><p className="status">Signed in with the isolated judge demo account.</p><div className="home-links"><Link className="studio-link" href="/mandate">Open mandate studio</Link><Link className="studio-link" href="/agent">Open shopping agent</Link></div></> : <DemoLogin />}
       </section>
       <footer>Demo mode · No real payments or personal data</footer>
     </main>
