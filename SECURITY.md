@@ -23,8 +23,7 @@ Mandate is an early sandbox prototype for a spending-policy layer around AI shop
 - Demo authentication is shared and is not a production identity system.
 - The sandbox PayPal client and webhook receiver are implemented. Phase 5 adds agent/product-search routes, but no browser-facing checkout/payment route or proposal approval flow exists.
 - PayPal client behavior is verified with recorded mocks only; no sandbox credentials or webhook registration were supplied, and no PayPal API call was made.
-- The mandate parser uses Anthropic when configured. Mandate text is sent to Anthropic for parsing; configure only after reviewing the provider's data handling terms. No provider key was configured or used during implementation checks.
-- The agent can send the user task and product catalog fields returned from Channel3 to Anthropic when configured. Review provider data handling terms before using non-demo data. Neither Anthropic nor Channel3 credentials were supplied or used during implementation checks.
+- Anthropic or Groq can be selected for mandate parsing and agent calls. Mandate text, user task text, and retrieved catalog fields are sent to the selected provider. Review provider data handling terms before using non-demo data. No Anthropic, Groq, or Channel3 credentials were supplied or used during implementation checks.
 - Database runtime connectivity and migration execution require PostgreSQL and are not exercised here.
 - Budget reservation SQL and the audit database writer are implemented, but live concurrency/database verification is pending because no PostgreSQL service is configured. Reservation release/commit transitions must be wired into the payment phase.
 - Audit table restrictions, rate limiting, webhook verification, and per-record authorization checks are pending their feature phases.

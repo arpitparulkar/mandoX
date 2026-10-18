@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { AnthropicMandateRulesGenerator } from "@/lib/anthropic-mandate-client";
+import { GroqMandateRulesGenerator } from "@/lib/groq-agent-client";
 import { env } from "@/lib/env";
 import { parseMandateText } from "@/lib/mandate-parser";
 
@@ -12,10 +13,11 @@ export async function POST(request: Request) {
   try {
     const raw = await readJson(request, 6_000);
     const parsedRequest = RequestSchema.parse(raw);
-    if (!env.ANTHROPIC_API_KEY || !env.ANTHROPIC_MODEL) {
-      return NextResponse.json({ error: "Mandate parsing is not configured. Set ANTHROPIC_API_KEY and ANTHROPIC_MODEL." }, { status: 503 });
-    }
-    const result = await parseMandateText(parsedRequest.text, new AnthropicMandateRulesGenerator(env.ANTHROPIC_API_KEY, env.ANTHROPIC_MODEL));
+    const generator = env.AGENT_MODEL_PROVIDER === "groq"
+      ? env.GROQ_API_KEY && env.GROQ_MODEL ? new GroqMandateRulesGenerator(env.GROQ_API_KEY, env.GROQ_MODEL) : null
+      : env.ANTHROPIC_API_KEY && env.ANTHROPIC_MODEL ? new AnthropicMandateRulesGenerator(env.ANTHROPIC_API_KEY, env.ANTHROPIC_MODEL) : null;
+    if (!generator) return NextResponse.json({ error: "Configure the selected provider: GROQ_API_KEY and GROQ_MODEL, or ANTHROPIC_API_KEY and ANTHROPIC_MODEL." }, { status: 503 });
+    const result = await parseMandateText(parsedRequest.text, generator);
     return NextResponse.json(result);
   } catch (error) {
     if (error instanceof RangeError) return NextResponse.json({ error: "Request body is too large." }, { status: 413 });

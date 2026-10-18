@@ -11,6 +11,7 @@ import { requireSessionUser } from "@/lib/authz";
 import { env } from "@/lib/env";
 import { runAgentToolLoop } from "@/lib/agent-orchestrator";
 import { AnthropicAgentModel } from "@/lib/anthropic-agent-client";
+import { GroqAgentModel } from "@/lib/groq-agent-client";
 import { MandateSchema } from "@/lib/policy";
 import { Channel3ProductSearchProvider, FixtureProductSearchProvider } from "@/lib/product-search";
 import { createShoppingTools, type StoredProposalDecision } from "@/lib/shopping-tools";
@@ -30,7 +31,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   if (env.AGENT_RUNS_DISABLED === "true") return NextResponse.json({ error: "Agent runs are disabled. Set AGENT_RUNS_DISABLED=false to enable this demo feature." }, { status: 503 });
-  if (!env.ANTHROPIC_API_KEY || !env.ANTHROPIC_MODEL) return NextResponse.json({ error: "Set ANTHROPIC_API_KEY and ANTHROPIC_MODEL to enable the shopping agent." }, { status: 503 });
+  const model = configuredAgentModel();
+  if (!model) return NextResponse.json({ error: "Configure the selected agent provider: ANTHROPIC_API_KEY and ANTHROPIC_MODEL, or GROQ_API_KEY and GROQ_MODEL." }, { status: 503 });
 
   try {
     const input = RunRequestSchema.parse(await readJson(request, 3_000));
@@ -103,7 +105,7 @@ export async function POST(request: Request) {
         return { proposalId };
       },
     });
-    const result = await runAgentToolLoop({ task: input.task, model: new AnthropicAgentModel(env.ANTHROPIC_API_KEY, env.ANTHROPIC_MODEL), tools: toolState.tools, maxToolCalls: 8, maxTokens: 6_000 });
+    const result = await runAgentToolLoop({ task: input.task, model, tools: toolState.tools, maxToolCalls: 8, maxTokens: 6_000 });
     await db.update(agentRuns).set({ status: "COMPLETED", llmTokensUsed: Math.min(result.tokensUsed, 2_147_483_647) }).where(eq(agentRuns.id, run.id));
     await writeAuditEvent({ userId, eventType: "AGENT_RUN_COMPLETED", payload: { runId, toolSteps: result.steps.length, proposalId: proposalState.value?.proposalId ?? null } });
     return NextResponse.json({
@@ -122,6 +124,15 @@ export async function POST(request: Request) {
     if (error instanceof RangeError) return NextResponse.json({ error: "Request body is too large." }, { status: 413 });
     return NextResponse.json({ error: "The shopping agent could not complete this run." }, { status: 502 });
   }
+}
+
+function configuredAgentModel() {
+  if (env.AGENT_MODEL_PROVIDER === "groq") {
+    if (!env.GROQ_API_KEY || !env.GROQ_MODEL) return null;
+    return new GroqAgentModel(env.GROQ_API_KEY, env.GROQ_MODEL);
+  }
+  if (!env.ANTHROPIC_API_KEY || !env.ANTHROPIC_MODEL) return null;
+  return new AnthropicAgentModel(env.ANTHROPIC_API_KEY, env.ANTHROPIC_MODEL);
 }
 
 function sourceLabel(sources: Array<"channel3" | "fixtures">): "channel3" | "fixtures" | "mixed" | "not_used" {

@@ -11,6 +11,9 @@ const envSchema = z.object({
   ANTHROPIC_API_KEY: z.preprocess((value) => value === "" ? undefined : value, z.string().min(1).optional()),
   ANTHROPIC_MODEL: z.preprocess((value) => value === "" ? undefined : value, z.string().min(1).optional()),
   CHANNEL3_API_KEY: z.preprocess((value) => value === "" ? undefined : value, z.string().min(1).optional()),
+  AGENT_MODEL_PROVIDER: z.enum(["anthropic", "groq"]).default("anthropic"),
+  GROQ_API_KEY: z.preprocess((value) => value === "" ? undefined : value, z.string().min(1).optional()),
+  GROQ_MODEL: z.preprocess((value) => value === "" ? undefined : value, z.string().min(1).optional()),
   AGENT_RUNS_DISABLED: z.enum(["true", "false"]).default("true"),
 });
 
